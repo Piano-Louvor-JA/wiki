@@ -34,6 +34,8 @@ jobs:
       image: "ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
     env:
       DEBIAN_FRONTEND: noninteractive
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
     steps:
       - name: "Toolchain: pandoc/xelatex/fonts/poppler/ruby"
         run: |
