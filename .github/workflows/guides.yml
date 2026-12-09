@@ -41,7 +41,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            git pandoc texlive-xetex texlive-lang-cjk \
+            git pandoc texlive-xetex texlive-lang-cjk lmodern \
             fonts-noto-cjk fonts-freefont-ttf poppler-utils \
             ruby python3 ca-certificates
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pandoc texlive-xetex texlive-lang-cjk \
+            pandoc texlive-xetex texlive-lang-cjk lmodern \
             fonts-noto-cjk fonts-freefont-ttf poppler-utils python3
       - name: "SOURCE_DATE_EPOCH do commit"
         run: |
