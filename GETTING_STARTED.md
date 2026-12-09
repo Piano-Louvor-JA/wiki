@@ -16,3 +16,11 @@ PIANO / LouvorJA is a family of software products that supports worship and pres
 ## Before sharing material
 
 Remove credentials, private URLs, operational paths, customer data and screenshots that reveal private information.
+## Developer guides
+
+The canonical Piano Context MCP guides live in `guides/`:
+
+- `guides/installation/<locale>.md` — access and client installation (15 locales)
+- `guides/developer/<locale>.md` — profiles, first queries, quality and SDD (15 locales)
+
+EN is canonical; every translation declares `translation-of`. PDFs are built by CI and published as GitHub Release assets on tag `guides-v*`.

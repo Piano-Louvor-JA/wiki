@@ -74,7 +74,15 @@ translated = Dir[File.join(SRC, '*', '*.md')].map do |f|
   f.sub("#{SRC}/", '')
 end
 
-DOCUMENTS = DOCS + translated
+# DOCS-01: public guides (guides/{installation,developer}/<locale>.md) are
+# published pages — sanitized with the same rules. Exact count is part of the
+# contract (SPEC-MCP-DOCS-01 §3.1: 2 guides × 15 locales = 30).
+GUIDES = Dir[File.join(SRC, 'guides', '{installation,developer}', '*.md')].map do |f|
+  f.sub("#{SRC}/", '')
+end
+EXPECTED_GUIDES = 30
+
+DOCUMENTS = DOCS + translated + GUIDES
 
 DOCUMENTS.each do |doc|
   path = File.join(SRC, doc)
@@ -93,6 +101,11 @@ end
 root_docs = Dir[File.join(SRC, '*.md')].map { |f| File.basename(f) }.sort
 if root_docs != DOCS.sort
   violations << "allowlist da raiz divergiu:\n  disco:    #{root_docs.inspect}\n  esperado: #{DOCS.sort.inspect}"
+end
+
+# DOCS-01: guide count is exact — 30 or the gate fails (no silent drift).
+if GUIDES.size != EXPECTED_GUIDES
+  violations << "contagem de guides divergiu: disco #{GUIDES.size} != esperado #{EXPECTED_GUIDES}"
 end
 
 if violations.any?

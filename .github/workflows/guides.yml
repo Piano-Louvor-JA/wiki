@@ -1,0 +1,120 @@
+# DOCS-01 — guides.yml (ADR-D01-2: revisão escopada e explícita da frozen ba4befa)
+#
+# A proibição original era workflow de DEPLOY DE PAGES; Pages permanece legacy
+# branch-based (main:/) e NÃO é tocado aqui. Este workflow roda os 8 gates
+# (SPEC-MCP-DOCS-01 §6) + build dos 30 PDFs:
+#   - push em main tocando guides/** → gates + build (artifact do workflow)
+#   - push de tag guides-v*          → gates + build + Release com 30 assets
+#     (tag = ação HUMANA do Rafael — regra dura GUIDES-01 preservada)
+#
+# Toolchain pinada (ADR-D01-3): container base ubuntu:24.04 com digest
+# registrado abaixo; pacotes apt resolvidos dentro dessa base. Xelatex + fonts
+# por grupo de script (Noto Serif CJK SC / FreeSerif) — pipeline provado do repo.
+
+name: guides
+
+on:
+  push:
+    branches: [main]
+    tags: ['guides-v*']
+  pull_request:
+    paths:
+      - 'guides/**'
+      - 'tools/**'
+      - '.github/workflows/guides.yml'
+
+permissions:
+  contents: write  # apenas para criar a Release na tag (Pages não é publicado)
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    container:
+      # ubuntu 24.04 pinned (ADR-D01-3 — digest da toolchain registrado)
+      image: "ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: "Toolchain: pandoc/xelatex/fonts/poppler/ruby"
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git pandoc texlive-xetex texlive-lang-cjk \
+            fonts-noto-cjk fonts-freefont-ttf poppler-utils \
+            ruby python3 ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: "SOURCE_DATE_EPOCH do commit (G4)"
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
+      # --- 8 gates (§6) -----------------------------------------------------
+      - name: "G1: paridade 15 idiomas"
+        run: python3 tools/guides_parity.py
+      - name: "G2: links"
+        run: python3 tools/guides_links.py
+      - name: "G3: invariants de comandos (instalacao)"
+        run: python3 tools/guides_invariants.py
+      - name: "G5: leak/sanitizacao (FQDN publico e excecao)"
+        run: |
+          python3 tools/guides_leak.py
+          ruby tools/sanitize_check.rb
+      - name: "G6: traducoes (status derivado — falha se outdated/unknown)"
+        run: python3 tools/guides_parity.py --translation-status
+      - name: "Build 30 PDFs + G4 duplo build + G7 sentinela"
+        run: |
+          python3 tools/build_guides_pdf.py
+          python3 tools/guides_reproducible.py
+          python3 tools/guides_glyph.py
+      - name: "G8: nota (acesso por papel roda no repo MCP)"
+        run: |
+          echo "G8 roda na suite do repo piano-context-mcp (ci.yml) — zero RBAC aqui"
+      - name: "Prova RED: caso conhecido-ruim do G7"
+        run: |
+          python3 tools/guides_glyph.py --selftest
+      - name: "sha256 dos 30 PDFs (manifest da Release)"
+        if: startsWith(github.ref, 'refs/tags/guides-v')
+        run: |
+          cd dist/guides && sha256sum *.pdf > manifest.sha256
+          cat manifest.sha256
+      - name: "Upload artifact (build de main — NAO e release)"
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: guides-pdfs
+          path: dist/guides/*.pdf
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/guides-v')
+    needs: gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Toolchain"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pandoc texlive-xetex texlive-lang-cjk \
+            fonts-noto-cjk fonts-freefont-ttf poppler-utils python3
+      - name: "SOURCE_DATE_EPOCH do commit"
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
+      - name: "Rebuild dos 30 PDFs (mesma toolchain dos gates)"
+        run: python3 tools/build_guides_pdf.py
+      - name: "Release com 30 assets + manifest sha256"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${REF_NAME#guides-v}"
+          {
+            echo "Piano Context MCP guides v${VERSION} — 30 PDFs (2 guias x 15 idiomas)."
+            echo
+            echo "Reprodutiveis com SOURCE_DATE_EPOCH do commit e /ID deterministico."
+            echo
+            echo "## sha256"
+            echo '```'
+            (cd dist/guides && sha256sum *.pdf)
+            echo '```'
+          } > notes.md
+          gh release create "$REF_NAME" dist/guides/*.pdf --title "Guides v${VERSION}" --notes-file notes.md
