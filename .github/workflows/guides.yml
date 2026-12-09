@@ -49,6 +49,8 @@ jobs:
           fetch-depth: 0
       - name: "SOURCE_DATE_EPOCH do commit (G4)"
         run: |
+          # container roda como root; checkout é do uid do runner → safe.directory
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           echo "SOURCE_DATE_EPOCH=$(git log -1 --pretty=%ct)" >> "$GITHUB_ENV"
       # --- 8 gates (§6) -----------------------------------------------------
       - name: "G1: paridade 15 idiomas"
