@@ -46,6 +46,10 @@ root), `es` and `pt-BR`. The app and web clients carry the same set in
 `src/locales/`. Translated documents live under `/es/` and `/pt/`; where a translation
 does not exist yet, the English page is served.
 
+Locale alias: guide locale `pt` equals product locale `pt-BR`. The dataset and
+the MCP tool `get_wiki_guides` expose this mapping as
+`locale_aliases: {"pt": "pt-BR"}`.
+
 - [Español](https://piano-louvor-ja.github.io/wiki/es/): arquitectura, contribución, gobernanza, preguntas frecuentes, primeros pasos
 - [Português](https://piano-louvor-ja.github.io/wiki/pt/): arquitetura, contribuição, governança, perguntas frequentes, primeiros passos
 
