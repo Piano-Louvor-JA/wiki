@@ -18,6 +18,9 @@ Onboarding público para **developers and coding agents** working on PIANO / Lou
 ## Scope
 
 This repository publishes safe, reusable onboarding guidance only. Internal
+
+Locale alias: guide locale `pt` equals product locale `pt-BR` (exposed by the
+MCP tool `get_wiki_guides` as `locale_aliases: {"pt": "pt-BR"}`).
 decisions, active plans, ADRs, board automation, infrastructure addresses,
 credentials and operational metrics stay private.
 
